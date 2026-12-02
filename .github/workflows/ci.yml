@@ -44,14 +44,15 @@ jobs:
           python -m pip install -r requirements.txt
 
       # Controlla la struttura del progetto
+            # Controlla la struttura del progetto
       - name: Debug project structure
+        shell: bash
         run: |
           pwd
           ls -la
           ls -la registro
           python -c "import os, sys; print(os.getcwd()); print(sys.path)"
           python -c "import registro; print(registro.__file__)"
-
       # Esegue i test sulle altre combinazioni
       - name: Run tests
         if: matrix.os != 'ubuntu-latest' || matrix.python-version != '3.12'
