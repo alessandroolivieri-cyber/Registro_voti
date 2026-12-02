@@ -1,11 +1,11 @@
+name: CI Pipeline
 
-name: CI - Registro Voti
-
-# Avvia la pipeline a ogni push e pull request verso main
+# Avvia la pipeline a ogni push e Pull Request verso main
 on:
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
@@ -15,46 +15,47 @@ permissions:
   contents: read
 
 jobs:
+
   test:
     name: Test Python ${{ matrix.python-version }} - ${{ matrix.os }}
 
-    # Matrice con 6 combinazioni
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        python-version: ["3.10", "3.11", "3.12"]
-
-    # Sistema operativo su cui eseguire i test
     runs-on: ${{ matrix.os }}
 
+    # Crea una matrice con 3 versioni Python e 2 sistemi operativi
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+        os: [ubuntu-latest, windows-latest]
+
     steps:
+
       # Scarica il codice del repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
       # Installa la versione Python prevista dalla matrice
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
 
-      # Installa le dipendenze
+      # Installa pytest e pytest-cov
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      # Esegue i test e controlla la copertura minima dell'80%
-      - name: Run tests with coverage
+      # Esegue i test e controlla che la copertura sia almeno 80%
+      - name: Run tests
+        if: matrix.os != 'ubuntu-latest' || matrix.python-version != '3.12'
         run: |
           pytest --cov=registro --cov-report=term-missing --cov-fail-under=80
 
-      # Genera il report HTML solo su Ubuntu con Python 3.12
-      - name: Generate HTML coverage report
+      # Su Ubuntu e Python 3.12 genera anche il report HTML
+      - name: Run tests with HTML coverage
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |
-          pytest --cov=registro --cov-report=html
+          pytest --cov=registro --cov-report=term-missing --cov-report=html --cov-fail-under=80
 
       # Salva il report HTML come artifact scaricabile
       - name: Upload coverage report
