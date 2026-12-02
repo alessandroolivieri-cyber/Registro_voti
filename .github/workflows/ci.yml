@@ -23,6 +23,7 @@ jobs:
 
     # Crea una matrice con 3 versioni Python e 2 sistemi operativi
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
         os: [ubuntu-latest, windows-latest]
