@@ -1,7 +1,7 @@
 
-name: CI - Registro Voti
+name: CI Pipeline
 
-# Avvia la pipeline a ogni push e pull request verso main
+# Avvia la pipeline a ogni push e Pull Request verso main
 on:
   push:
     branches:
@@ -17,24 +17,22 @@ permissions:
 jobs:
   test:
     name: Test Python ${{ matrix.python-version }} - ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
 
-    # Matrice con 6 combinazioni
+    # Matrice con 3 versioni Python e 2 sistemi operativi
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12"]
-
-    # Sistema operativo su cui eseguire i test
-    runs-on: ${{ matrix.os }}
+        os: [ubuntu-latest, windows-latest]
 
     steps:
       # Scarica il codice del repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Installa la versione Python prevista dalla matrice
-      - name: Set up Python
+      # Installa Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -43,20 +41,31 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt
 
-      # Esegue i test e controlla la copertura minima dell'80%
-      - name: Run tests with coverage
+      # Controlla la struttura del progetto
+            # Controlla la struttura del progetto
+      - name: Debug project structure
+        shell: bash
         run: |
-          pytest --cov=registro --cov-report=term-missing --cov-fail-under=80
+          pwd
+          ls -la
+          ls -la registro
+          python -c "import os, sys; print(os.getcwd()); print(sys.path)"
+          python -c "import registro; print(registro.__file__)"
+      # Esegue i test sulle altre combinazioni
+      - name: Run tests
+        if: matrix.os != 'ubuntu-latest' || matrix.python-version != '3.12'
+        run: |
+          python -m pytest --cov=registro --cov-report=term-missing --cov-fail-under=80
 
-      # Genera il report HTML solo su Ubuntu con Python 3.12
-      - name: Generate HTML coverage report
+      # Esegue i test e genera il report HTML
+      - name: Run tests with HTML coverage
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |
-          pytest --cov=registro --cov-report=html
+          python -m pytest --cov=registro --cov-report=term-missing --cov-report=html --cov-fail-under=80
 
-      # Salva il report HTML come artifact scaricabile
+      # Salva il report HTML come artifact
       - name: Upload coverage report
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4
